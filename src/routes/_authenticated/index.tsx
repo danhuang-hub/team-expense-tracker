@@ -1,12 +1,18 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { format, parse } from "date-fns";
+import { CalendarIcon } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CATEGORIES, hkd, type Claim, type Status } from "@/lib/claims";
 import { EXPENSES_QUERY_KEY, expensesQueryOptions } from "@/lib/expenses";
 import { createExpense, deleteExpense, updateExpenseStatus } from "@/lib/expenses.functions";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(expensesQueryOptions),
@@ -35,8 +41,10 @@ function Index() {
   const createExpenseFn = useServerFn(createExpense);
   const updateExpenseStatusFn = useServerFn(updateExpenseStatus);
   const deleteExpenseFn = useServerFn(deleteExpense);
-  const [form, setForm] = useState({ title: "", category: "Travel", amount: "", date: new Date().toISOString().slice(0, 10) });
+  const [form, setForm] = useState({ title: "", category: "Travel", amount: "", date: format(new Date(), "yyyy-MM-dd") });
+  const [dateOpen, setDateOpen] = useState(false);
   const [error, setError] = useState("");
+  const selectedDate = form.date ? parse(form.date, "yyyy-MM-dd", new Date()) : undefined;
 
   const stats = useMemo(() => ({
     pending: claims.filter((claim) => claim.status === "Pending").reduce((total, claim) => total + claim.amount, 0),
@@ -133,8 +141,37 @@ function Index() {
                 {CATEGORIES.map((category) => <option key={category}>{category}</option>)}</select></label>
             <label className="block space-y-1 text-sm"><span>Amount (HKD)</span>
               <input className={input} type="number" min="0" step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} placeholder="0.00" /></label>
-            <label className="block space-y-1 text-sm"><span>Date</span>
-              <input className={input} type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label>
+            <div className="block space-y-1 text-sm">
+              <span id="submission-date-label">Submission date</span>
+              <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-labelledby="submission-date-label"
+                    className={cn(
+                      "w-full justify-start px-3 py-2 font-normal shadow-none",
+                      !form.date && "text-muted-foreground",
+                    )}
+                  >
+                    <CalendarIcon className="size-4 opacity-70" />
+                    {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    {...(selectedDate ? { defaultMonth: selectedDate } : {})}
+                    onSelect={(date) => {
+                      if (!date) return;
+                      setForm({ ...form, date: format(date, "yyyy-MM-dd") });
+                      setDateOpen(false);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <button disabled={createMutation.isPending} className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
               {createMutation.isPending ? "Submitting…" : "Submit claim"}
