@@ -108,6 +108,47 @@ export const updateExpenseStatus = createServerFn({ method: "POST" })
     return toClaim(row);
   });
 
+export const updateExpense = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; title: string; category: string; amount: number; date: string }) => {
+    if (!UUID_PATTERN.test(input.id)) throw new Error("Invalid expense ID.");
+    const title = input.title.trim();
+    const category = input.category.trim();
+    if (!title || title.length > 200 || !category || !Number.isFinite(input.amount) || input.amount <= 0) {
+      throw new Error("Please provide a title, category, and positive amount.");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Please provide a valid expense date.");
+    return { ...input, title, category };
+  })
+  .handler(async ({ data, context }): Promise<Claim> => {
+    const ext = await (await tracker())
+      .from(EXT_TABLE)
+      .update({
+        title: data.title,
+        category: data.category,
+        amount_hkd: data.amount,
+        expense_date: data.date,
+      })
+      .eq("id", data.id)
+      .select(EXT_COLUMNS);
+    if (ext.error) throw ext.error;
+    if (ext.data.length) return toClaim(extToRow(ext.data[0] as ExtRow));
+
+    const { data: row, error } = await context.supabase
+      .from("expenses")
+      .update({
+        title: data.title,
+        category: data.category,
+        amount: data.amount,
+        expense_date: data.date,
+      })
+      .eq("id", data.id)
+      .select(EXPENSE_COLUMNS)
+      .single();
+    if (error) throw error;
+    return toClaim(row);
+  });
+
 export const deleteExpense = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => {

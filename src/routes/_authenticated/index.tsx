@@ -11,8 +11,10 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CATEGORIES, hkd, type Claim, type Status } from "@/lib/claims";
 import { EXPENSES_QUERY_KEY, expensesQueryOptions } from "@/lib/expenses";
-import { createExpense, deleteExpense, updateExpenseStatus } from "@/lib/expenses.functions";
+import { createExpense, deleteExpense, updateExpense, updateExpenseStatus } from "@/lib/expenses.functions";
 import { cn } from "@/lib/utils";
+
+const emptyForm = () => ({ title: "", category: "Travel", amount: "", date: format(new Date(), "yyyy-MM-dd") });
 
 export const Route = createFileRoute("/_authenticated/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(expensesQueryOptions),
@@ -39,12 +41,15 @@ function Index() {
   const { data: claims } = useSuspenseQuery(expensesQueryOptions);
   const queryClient = useQueryClient();
   const createExpenseFn = useServerFn(createExpense);
+  const updateExpenseFn = useServerFn(updateExpense);
   const updateExpenseStatusFn = useServerFn(updateExpenseStatus);
   const deleteExpenseFn = useServerFn(deleteExpense);
-  const [form, setForm] = useState({ title: "", category: "Travel", amount: "", date: format(new Date(), "yyyy-MM-dd") });
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [error, setError] = useState("");
   const selectedDate = form.date ? parse(form.date, "yyyy-MM-dd", new Date()) : undefined;
+  const isCorrecting = editingId !== null;
 
   const stats = useMemo(() => ({
     pending: claims.filter((claim) => claim.status === "Pending").reduce((total, claim) => total + claim.amount, 0),
@@ -56,12 +61,28 @@ function Index() {
     mutationFn: createExpenseFn,
     onSuccess: (claim) => {
       queryClient.setQueryData<Claim[]>(EXPENSES_QUERY_KEY, (current = []) => [claim, ...current]);
-      setForm((current) => ({ ...current, title: "", amount: "" }));
+      setForm(emptyForm());
       toast.success("Expense submitted", { description: `${claim.title} was saved for approval.` });
     },
     onError: () => {
       setError("We couldn't save your expense. Please try again.");
       toast.error("Expense wasn't saved", { description: "Please check your connection and try again." });
+    },
+  });
+
+  const correctMutation = useMutation({
+    mutationFn: updateExpenseFn,
+    onSuccess: (updated) => {
+      queryClient.setQueryData<Claim[]>(EXPENSES_QUERY_KEY, (current = []) =>
+        current.map((claim) => claim.id === updated.id ? updated : claim),
+      );
+      setEditingId(null);
+      setForm(emptyForm());
+      toast.success("Expense corrected", { description: `${updated.title} was updated.` });
+    },
+    onError: () => {
+      setError("We couldn't save your correction. Please try again.");
+      toast.error("Correction wasn't saved", { description: "Please check your connection and try again." });
     },
   });
 
@@ -80,6 +101,10 @@ function Index() {
     mutationFn: deleteExpenseFn,
     onSuccess: ({ id }) => {
       queryClient.setQueryData<Claim[]>(EXPENSES_QUERY_KEY, (current = []) => current.filter((claim) => claim.id !== id));
+      if (editingId === id) {
+        setEditingId(null);
+        setForm(emptyForm());
+      }
       toast.success("Expense deleted");
     },
     onError: () => toast.error("Expense wasn't deleted", { description: "Please try again." }),
@@ -93,14 +118,34 @@ function Index() {
       return;
     }
     setError("");
-    createMutation.mutate({
-      data: {
-        title: form.title,
-        category: form.category ?? CATEGORIES[0] ?? "Other",
-        amount,
-        date: form.date,
-      },
+    const payload = {
+      title: form.title,
+      category: form.category ?? CATEGORIES[0] ?? "Other",
+      amount,
+      date: form.date,
+    };
+    if (editingId) {
+      correctMutation.mutate({ data: { id: editingId, ...payload } });
+      return;
+    }
+    createMutation.mutate({ data: payload });
+  };
+
+  const startCorrection = (claim: Claim) => {
+    setEditingId(claim.id);
+    setError("");
+    setForm({
+      title: claim.title,
+      category: claim.category || CATEGORIES[0] || "Other",
+      amount: String(claim.amount),
+      date: claim.date || format(new Date(), "yyyy-MM-dd"),
     });
+  };
+
+  const cancelCorrection = () => {
+    setEditingId(null);
+    setError("");
+    setForm(emptyForm());
   };
 
   const setStatus = (id: string, status: Status) => statusMutation.mutate({ data: { id, status } });
@@ -111,7 +156,9 @@ function Index() {
   };
   const isRowBusy = (id: string) =>
     (statusMutation.isPending && statusMutation.variables.data.id === id) ||
-    (deleteMutation.isPending && deleteMutation.variables.data.id === id);
+    (deleteMutation.isPending && deleteMutation.variables.data.id === id) ||
+    (correctMutation.isPending && correctMutation.variables.data.id === id);
+  const formBusy = createMutation.isPending || correctMutation.isPending;
 
   const badge: Record<Status, string> = {
     Pending: "bg-warning/15 text-warning",
@@ -133,7 +180,8 @@ function Index() {
         </section>
         <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
           <form onSubmit={submit} className="h-fit space-y-4 rounded-lg border bg-card p-5 shadow-card">
-            <h2 className="font-display text-lg font-semibold">Submit expense</h2>
+            <h2 className="font-display text-lg font-semibold">{isCorrecting ? "Correct expense" : "Submit expense"}</h2>
+            {isCorrecting && <p className="text-sm text-muted-foreground">Update the submitted details, then save the correction.</p>}
             <label className="block space-y-1 text-sm"><span>Title</span>
               <input className={input} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Client dinner" /></label>
             <label className="block space-y-1 text-sm"><span>Category</span>
@@ -173,9 +221,18 @@ function Index() {
               </Popover>
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <button disabled={createMutation.isPending} className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
-              {createMutation.isPending ? "Submitting…" : "Submit claim"}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button disabled={formBusy} className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60">
+                {formBusy
+                  ? (isCorrecting ? "Saving…" : "Submitting…")
+                  : (isCorrecting ? "Save correction" : "Submit claim")}
+              </button>
+              {isCorrecting && (
+                <button type="button" disabled={formBusy} onClick={cancelCorrection} className="w-full rounded-md border border-input px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-60">
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
           <section className="overflow-x-auto rounded-lg border bg-card shadow-card">
             <table className="w-full text-sm">
@@ -200,6 +257,18 @@ function Index() {
                         ) : (
                           <button type="button" disabled={isRowBusy(claim.id)} onClick={() => setStatus(claim.id, "Pending")} className="rounded-md border border-input px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-60">Undo</button>
                         )}
+                        <button
+                          type="button"
+                          disabled={isRowBusy(claim.id)}
+                          onClick={() => startCorrection(claim)}
+                          aria-pressed={editingId === claim.id}
+                          className={cn(
+                            "rounded-md border border-input px-3 py-1 text-xs font-medium hover:bg-muted disabled:opacity-60",
+                            editingId === claim.id ? "bg-muted text-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          Correct
+                        </button>
                         <button type="button" disabled={isRowBusy(claim.id)} onClick={() => removeClaim(claim)} className="rounded-md bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground hover:opacity-90 disabled:opacity-60">Delete</button>
                       </div>
                     </td>
