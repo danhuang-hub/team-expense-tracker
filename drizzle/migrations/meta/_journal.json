@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795004696029,
+      "tag": "0000_create_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795005266003,
+      "tag": "0001_allow_shared_expense_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795005305573,
+      "tag": "0002_restrict_expenses_to_signed_in_users",
+      "breakpoints": true
+    }
+  ]
+}
