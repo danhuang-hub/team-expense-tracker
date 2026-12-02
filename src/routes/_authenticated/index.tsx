@@ -248,7 +248,21 @@ function Index() {
                     <td className="px-4 py-3 text-right tabular-nums">{hkd(claim.amount)}</td>
                     <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge[claim.status]}`}>{claim.status}</span></td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
+                      <div className="flex min-w-[16rem] flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={isRowBusy(claim.id)}
+                          onClick={() => startCorrection(claim)}
+                          aria-pressed={editingId === claim.id}
+                          className={cn(
+                            "rounded-md px-3 py-1 text-xs font-medium disabled:opacity-60",
+                            editingId === claim.id
+                              ? "bg-accent text-accent-foreground"
+                              : "border border-accent bg-accent/10 text-accent hover:bg-accent/20",
+                          )}
+                        >
+                          Correct
+                        </button>
                         {claim.status === "Pending" ? (
                           <>
                             <button type="button" disabled={isRowBusy(claim.id)} onClick={() => setStatus(claim.id, "Approved")} className="rounded-md bg-success px-3 py-1 text-xs font-medium text-success-foreground hover:opacity-90 disabled:opacity-60">Approve</button>
@@ -257,18 +271,6 @@ function Index() {
                         ) : (
                           <button type="button" disabled={isRowBusy(claim.id)} onClick={() => setStatus(claim.id, "Pending")} className="rounded-md border border-input px-3 py-1 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-60">Undo</button>
                         )}
-                        <button
-                          type="button"
-                          disabled={isRowBusy(claim.id)}
-                          onClick={() => startCorrection(claim)}
-                          aria-pressed={editingId === claim.id}
-                          className={cn(
-                            "rounded-md border border-input px-3 py-1 text-xs font-medium hover:bg-muted disabled:opacity-60",
-                            editingId === claim.id ? "bg-muted text-foreground" : "text-muted-foreground",
-                          )}
-                        >
-                          Correct
-                        </button>
                         <button type="button" disabled={isRowBusy(claim.id)} onClick={() => removeClaim(claim)} className="rounded-md bg-destructive px-3 py-1 text-xs font-medium text-destructive-foreground hover:opacity-90 disabled:opacity-60">Delete</button>
                       </div>
                     </td>
