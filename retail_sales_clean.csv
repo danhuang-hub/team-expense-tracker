@@ -1,0 +1,27 @@
+order_id,order_date,region,category,sales_amount,discount_pct,is_return,rating
+HR-1001,2026-11-01,Hk Island,Electronics,3200.0,10,1,2
+HR-1002,2026-11-01,Kowloon,Apparel,450.5,0,0,5
+HR-1003,2026-11-02,New Territories,Home Goods,890.0,15,0,4
+HR-1004,2026-11-02,Hk Island,Electronics,1550.0,5,0,4
+HR-1005,2026-11-03,Kowloon,Beauty,320.0,0,0,5
+HR-1007,2026-11-04,New Territories,Apparel,610.0,20,0,4
+HR-1008,2026-11-04,Kowloon,Electronics,4800.0,15,1,2
+HR-1009,2026-11-05,Hk Island,Home Goods,1120.0,0,0,5
+HR-1010,2026-11-05,New Territories,Beauty,280.0,5,0,3
+HR-1011,2026-11-06,Hk Island,Electronics,2100.0,0,0,4
+HR-1012,2026-11-06,Kowloon,Apparel,740.0,10,1,2
+HR-1013,2026-11-07,Hk Island,Electronics,1890.0,10,1,1
+HR-1015,2026-11-08,Hk Island,Beauty,510.0,15,0,5
+HR-1016,2026-11-08,Kowloon,Electronics,2750.0,5,0,5
+HR-1017,2026-11-09,New Territories,Electronics,3900.0,20,1,2
+HR-1018,2026-11-09,Hk Island,Apparel,390.0,0,0,4
+HR-1019,2026-11-10,Kowloon,Home Goods,1340.0,10,0,5
+HR-1020,2026-11-10,Hk Island,Electronics,1420.0,5,0,3
+HR-1021,2026-11-11,New Territories,Beauty,410.0,0,0,4
+HR-1022,2026-11-12,Hk Island,Electronics,5200.0,15,1,1
+HR-1023,2026-11-12,Kowloon,Apparel,820.0,5,0,5
+HR-1024,2026-11-13,Hk Island,Home Goods,950.0,10,0,4
+HR-1025,2026-11-13,New Territories,Electronics,1680.0,0,0,4
+HR-1026,2026-11-14,Kowloon,Beauty,295.0,5,0,5
+HR-1027,2026-11-14,Hk Island,Apparel,530.0,10,0,3
+HR-1028,2026-11-15,Hk Island,Electronics,2490.0,10,1,2
