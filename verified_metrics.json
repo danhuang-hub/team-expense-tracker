@@ -1,0 +1,17 @@
+{
+  "Total Sales": 40635.5,
+  "Total Orders": 26,
+  "Avg Order Value": 1562.9,
+  "Return Rate (%)": 26.92,
+  "Sales by Region": {
+    "Hk Island": 21350.0,
+    "Kowloon": 11515.5,
+    "New Territories": 7770.0
+  },
+  "Return Rate by Category": {
+    "Apparel": 16.67,
+    "Beauty": 0.0,
+    "Electronics": 54.55,
+    "Home Goods": 0.0
+  }
+}
