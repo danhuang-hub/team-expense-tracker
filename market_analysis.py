@@ -1,11 +1,14 @@
 """Educational market analysis toolkit (historical data only; not advice)."""
 import json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import yfinance as yf
 
 TICKERS = ["SPY", "AAPL", "MSFT", "JPM", "0005.HK", "0700.HK", "^HSI"]
+# MacBook: ~/Downloads/class7_finance
+OUT_DIR = Path.home() / "Downloads" / "class7_finance"
 
 
 def download_prices(tickers=TICKERS):
@@ -52,12 +55,13 @@ def calculate_metrics(prices, returns):
     return pd.DataFrame(rows).set_index("ticker")
 
 
-def save_outputs(prices, returns, metrics, corr):
-    """Write CSVs, JSON summary, and charts."""
-    prices.to_csv("prices.csv", index_label="Date")
-    returns.to_csv("returns.csv", index_label="Date")
-    metrics.to_csv("metrics.csv")
-    corr.to_csv("correlation.csv")
+def save_outputs(prices, returns, metrics, corr, out_dir=OUT_DIR):
+    """Write CSVs, JSON summary, and charts into out_dir."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    prices.to_csv(out_dir / "prices.csv", index_label="Date")
+    returns.to_csv(out_dir / "returns.csv", index_label="Date")
+    metrics.to_csv(out_dir / "metrics.csv")
+    corr.to_csv(out_dir / "correlation.csv")
 
     payload = {
         "metrics": metrics.reset_index().to_dict(orient="records"),
@@ -65,7 +69,7 @@ def save_outputs(prices, returns, metrics, corr):
         "n_observations": int(len(prices)),
         "data_source": "Yahoo Finance via yfinance, unofficial, for education only",
     }
-    with open("verified_metrics.json", "w") as f:
+    with open(out_dir / "verified_metrics.json", "w") as f:
         json.dump(payload, f, indent=2)
 
     # Cumulative performance rebased to 100
@@ -73,7 +77,7 @@ def save_outputs(prices, returns, metrics, corr):
     ax = cum.plot(figsize=(10, 5), title="Cumulative Returns (rebased to 100)")
     ax.set_ylabel("Index")
     plt.tight_layout()
-    plt.savefig("cumulative_returns.png")
+    plt.savefig(out_dir / "cumulative_returns.png")
     plt.close()
 
     # Correlation heatmap
@@ -86,8 +90,9 @@ def save_outputs(prices, returns, metrics, corr):
     fig.colorbar(im, ax=ax)
     ax.set_title("Return Correlation Heatmap")
     plt.tight_layout()
-    plt.savefig("correlation_heatmap.png")
+    plt.savefig(out_dir / "correlation_heatmap.png")
     plt.close()
+    print(f"Saved outputs to: {out_dir}")
 
 
 def main():
